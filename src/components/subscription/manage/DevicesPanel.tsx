@@ -14,6 +14,7 @@ import { deviceUpdatedLabel } from '@/utils/deviceUpdated';
 import { useTheme } from '@/hooks/useTheme';
 
 export interface DevicesPanelProps {
+  standalone?: boolean;
   subscription: Subscription;
   subscriptionId: number | undefined;
 }
@@ -28,13 +29,18 @@ export interface DevicesPanelProps {
  * Одновременно редактируется одно устройство: `editingDeviceHwid` служит и
  * переключателем, и признаком того, какая строка сейчас правится.
  */
-export function DevicesPanel({ subscription, subscriptionId }: DevicesPanelProps) {
+export function DevicesPanel({
+  subscription,
+  subscriptionId,
+  standalone = false,
+}: DevicesPanelProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const haptic = useHaptic();
   const destructiveConfirm = useDestructiveConfirm();
   const { isDark } = useTheme();
   const g = getGlassColors(isDark);
+  const Heading = standalone ? 'h1' : 'h2';
 
   const { data: devicesData, isLoading: devicesLoading } = useQuery({
     queryKey: ['devices', subscriptionId],
@@ -80,9 +86,11 @@ export function DevicesPanel({ subscription, subscriptionId }: DevicesPanelProps
   return (
     <>
       <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-base font-bold tracking-tight text-dark-50">
+        <Heading
+          className={`font-bold tracking-tight text-dark-50 ${standalone ? 'text-[28px]' : 'text-base'}`}
+        >
           {t('subscription.myDevices')}
-        </h2>
+        </Heading>
         {devicesData && devicesData.devices.length > 0 && (
           <button
             onClick={async () => {

@@ -7,7 +7,7 @@ import { useAuthStore } from './store/auth';
  * Wrapper around React.lazy that auto-reloads the page when a chunk fails to load
  * (e.g. after a new deploy with different chunk hashes).
  */
-function lazyWithRetry<T extends ComponentType<unknown>>(factory: () => Promise<{ default: T }>) {
+function lazyWithRetry<P extends object>(factory: () => Promise<{ default: ComponentType<P> }>) {
   return lazy(() =>
     factory().catch(() => {
       const key = 'chunk_reload_ts';
@@ -36,6 +36,7 @@ import {
 } from './components/blocking';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { BackgroundHost } from './components/backgrounds/BackgroundHost';
+import { SnowHost } from './components/snow/SnowHost';
 import { PermissionRoute } from '@/components/auth/PermissionRoute';
 import { RemountOnParam } from '@/components/RemountOnParam';
 import { saveReturnUrl } from './utils/token';
@@ -61,6 +62,7 @@ import HomeScreen from './pages/HomeScreen';
 // User pages - lazy load
 const Subscriptions = lazyWithRetry(() => import('./pages/Subscriptions'));
 // Развилка простого и полного вида страницы подписки (оба экрана внутри ленивые).
+const SubscriptionLite = lazyWithRetry(() => import('./pages/SubscriptionLite'));
 const SubscriptionScreen = lazyWithRetry(() => import('./pages/SubscriptionScreen'));
 const SubscriptionPurchase = lazyWithRetry(() => import('./pages/SubscriptionPurchase'));
 const Balance = lazyWithRetry(() => import('./pages/Balance'));
@@ -72,6 +74,11 @@ const Contests = lazyWithRetry(() => import('./pages/Contests'));
 const Polls = lazyWithRetry(() => import('./pages/Polls'));
 const Info = lazyWithRetry(() => import('./pages/Info'));
 const Wheel = lazyWithRetry(() => import('./pages/Wheel'));
+const Raffles = lazyWithRetry(() => import('./pages/Raffles'));
+const RaffleDetail = lazyWithRetry(() => import('./pages/RaffleDetail'));
+const RaffleTickets = lazyWithRetry(() => import('./pages/RaffleTickets'));
+const RaffleProfile = lazyWithRetry(() => import('./pages/RaffleProfile'));
+const PublicRaffleNumbers = lazyWithRetry(() => import('./pages/PublicRaffleNumbers'));
 const GiftSubscription = lazyWithRetry(() => import('./pages/GiftSubscription'));
 const GiftResult = lazyWithRetry(() => import('./pages/GiftResult'));
 const Connection = lazyWithRetry(() => import('./pages/Connection'));
@@ -96,6 +103,16 @@ const AdminSettings = lazyWithRetry(() => import('./pages/AdminSettings'));
 const AdminGraceAccess = lazyWithRetry(() => import('./pages/AdminGraceAccess'));
 const AdminApps = lazyWithRetry(() => import('./pages/AdminApps'));
 const AdminWheel = lazyWithRetry(() => import('./pages/AdminWheel'));
+const AdminRaffles = lazyWithRetry(() => import('./pages/AdminRaffles'));
+const AdminRaffleHistory = lazyWithRetry(() => import('./pages/AdminRaffleHistory'));
+const AdminRaffleEdit = lazyWithRetry(() => import('./pages/AdminRaffleEdit'));
+const AdminRaffleStats = lazyWithRetry(() => import('./pages/AdminRaffleStats'));
+const AdminRaffleParticipants = lazyWithRetry(() => import('./pages/AdminRaffleParticipants'));
+const AdminRaffleAccruals = lazyWithRetry(() => import('./pages/AdminRaffleAccruals'));
+const AdminRaffleDraw = lazyWithRetry(() => import('./pages/AdminRaffleDraw'));
+const AdminRaffleLive = lazyWithRetry(() => import('./pages/AdminRaffleLive'));
+const AdminRaffleLiveContacts = lazyWithRetry(() => import('./pages/AdminRaffleLiveContacts'));
+const AdminRaffleLiveProfile = lazyWithRetry(() => import('./pages/AdminRaffleLiveProfile'));
 const AdminTariffs = lazyWithRetry(() => import('./pages/AdminTariffs'));
 const AdminTariffCreate = lazyWithRetry(() => import('./pages/AdminTariffCreate'));
 const AdminServers = lazyWithRetry(() => import('./pages/AdminServers'));
@@ -294,6 +311,7 @@ function App() {
     <>
       {/* Живёт над <Routes>: анимация фона не перезапускается при навигации */}
       <BackgroundHost />
+      <SnowHost />
       <BlockingOverlay />
       <Routes>
         {/* Public routes */}
@@ -310,6 +328,15 @@ function App() {
         <Route path="/offer" element={<PublicLegal doc="offer" />} />
         <Route path="/privacy" element={<PublicLegal doc="privacy" />} />
         <Route path="/recurrent-payments" element={<PublicLegal doc="recurrent" />} />
+        {/* Публичный список «эфирный номер → код» после розыгрыша — без входа */}
+        <Route
+          path="/raffles/:id/numbers"
+          element={
+            <LazyPage>
+              <PublicRaffleNumbers />
+            </LazyPage>
+          }
+        />
         <Route
           path="/merge/:mergeToken"
           element={
@@ -386,6 +413,16 @@ function App() {
             <ProtectedRoute>
               <LazyPage>
                 <SubscriptionScreen />
+              </LazyPage>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/subscriptions/:subscriptionId/devices"
+          element={
+            <ProtectedRoute>
+              <LazyPage>
+                <SubscriptionLite devicesOnly />
               </LazyPage>
             </ProtectedRoute>
           }
@@ -593,6 +630,46 @@ function App() {
           }
         />
         <Route
+          path="/raffles"
+          element={
+            <ProtectedRoute>
+              <LazyPage>
+                <Raffles />
+              </LazyPage>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/raffles/profile"
+          element={
+            <ProtectedRoute>
+              <LazyPage>
+                <RaffleProfile />
+              </LazyPage>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/raffles/:id"
+          element={
+            <ProtectedRoute>
+              <LazyPage>
+                <RaffleDetail />
+              </LazyPage>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/raffles/:id/tickets"
+          element={
+            <ProtectedRoute>
+              <LazyPage>
+                <RaffleTickets />
+              </LazyPage>
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="/gift"
           element={
             <ProtectedRoute>
@@ -738,6 +815,124 @@ function App() {
           }
         />
         <Route
+          path="/admin/raffles"
+          element={
+            <PermissionRoute permission="raffle:read">
+              <LazyPage>
+                <AdminRaffles />
+              </LazyPage>
+            </PermissionRoute>
+          }
+        />
+        <Route
+          path="/admin/raffles/history"
+          element={
+            <PermissionRoute permission="raffle:read">
+              <LazyPage>
+                <AdminRaffleHistory />
+              </LazyPage>
+            </PermissionRoute>
+          }
+        />
+        <Route
+          path="/admin/raffles/create"
+          element={
+            <PermissionRoute permission="raffle:edit">
+              <LazyPage>
+                <AdminRaffleEdit />
+              </LazyPage>
+            </PermissionRoute>
+          }
+        />
+        <Route
+          path="/admin/raffles/:id"
+          element={
+            <PermissionRoute permission="raffle:read">
+              <LazyPage>
+                <AdminRaffleEdit />
+              </LazyPage>
+            </PermissionRoute>
+          }
+        />
+        <Route
+          path="/admin/raffles/:id/stats"
+          element={
+            <PermissionRoute permission="raffle:read">
+              <LazyPage>
+                <AdminRaffleStats />
+              </LazyPage>
+            </PermissionRoute>
+          }
+        />
+        <Route
+          path="/admin/raffles/:id/participants"
+          element={
+            <PermissionRoute permission="raffle:read">
+              <LazyPage>
+                <AdminRaffleParticipants />
+              </LazyPage>
+            </PermissionRoute>
+          }
+        />
+        <Route
+          path="/admin/raffles/:id/accruals"
+          element={
+            <PermissionRoute permission="raffle:read">
+              <LazyPage>
+                <AdminRaffleAccruals />
+              </LazyPage>
+            </PermissionRoute>
+          }
+        />
+        <Route
+          path="/admin/raffles/:id/draw"
+          element={
+            <PermissionRoute permission="raffle:read">
+              <LazyPage>
+                <AdminRaffleDraw />
+              </LazyPage>
+            </PermissionRoute>
+          }
+        />
+        <Route
+          path="/admin/raffles/:id/live"
+          element={
+            <PermissionRoute permission="raffle:draw" withLayout={false}>
+              <LazyPage>
+                <AdminRaffleLive />
+              </LazyPage>
+            </PermissionRoute>
+          }
+        />
+        <Route
+          path="/admin/raffles/:id/live/contacts/:lookupId"
+          element={
+            <PermissionRoute
+              permissions={['raffle:draw', 'raffle:pii']}
+              requireAll
+              withLayout={false}
+            >
+              <LazyPage>
+                <AdminRaffleLiveContacts />
+              </LazyPage>
+            </PermissionRoute>
+          }
+        />
+        <Route
+          path="/admin/raffles/:id/live/profile/:lookupId"
+          element={
+            <PermissionRoute
+              permissions={['raffle:pii', 'users:read']}
+              requireAll
+              withLayout={false}
+            >
+              <LazyPage>
+                <AdminRaffleLiveProfile />
+              </LazyPage>
+            </PermissionRoute>
+          }
+        />
+        <Route
           path="/admin/tariffs"
           element={
             <PermissionRoute permission="tariffs:read">
@@ -750,7 +945,7 @@ function App() {
         <Route
           path="/admin/tariffs/create"
           element={
-            <PermissionRoute permission="tariffs:read">
+            <PermissionRoute permission="tariffs:create">
               <LazyPage>
                 <AdminTariffCreate />
               </LazyPage>
@@ -760,7 +955,7 @@ function App() {
         <Route
           path="/admin/tariffs/:id/edit"
           element={
-            <PermissionRoute permission="tariffs:read">
+            <PermissionRoute permission="tariffs:edit">
               <LazyPage>
                 <AdminTariffCreate />
               </LazyPage>
@@ -820,7 +1015,7 @@ function App() {
         <Route
           path="/admin/servers/:id/edit"
           element={
-            <PermissionRoute permission="servers:read">
+            <PermissionRoute permission="servers:edit">
               <LazyPage>
                 <AdminServerEdit />
               </LazyPage>
@@ -900,7 +1095,7 @@ function App() {
         <Route
           path="/admin/broadcasts/create"
           element={
-            <PermissionRoute permission="broadcasts:read">
+            <PermissionRoute permission="broadcasts:send">
               <LazyPage>
                 <AdminBroadcastCreate />
               </LazyPage>
@@ -920,7 +1115,7 @@ function App() {
         <Route
           path="/admin/promocodes/create"
           element={
-            <PermissionRoute permission="promocodes:read">
+            <PermissionRoute permission="promocodes:create">
               <LazyPage>
                 <AdminPromocodeCreate />
               </LazyPage>
@@ -930,7 +1125,7 @@ function App() {
         <Route
           path="/admin/promocodes/:id/edit"
           element={
-            <PermissionRoute permission="promocodes:read">
+            <PermissionRoute permission="promocodes:edit">
               <LazyPage>
                 <AdminPromocodeCreate />
               </LazyPage>
@@ -990,7 +1185,7 @@ function App() {
         <Route
           path="/admin/promo-groups/create"
           element={
-            <PermissionRoute permission="promo_groups:read">
+            <PermissionRoute permission="promo_groups:create">
               <LazyPage>
                 <AdminPromoGroupCreate />
               </LazyPage>
@@ -1000,7 +1195,7 @@ function App() {
         <Route
           path="/admin/promo-groups/:id/edit"
           element={
-            <PermissionRoute permission="promo_groups:read">
+            <PermissionRoute permission="promo_groups:edit">
               <LazyPage>
                 <AdminPromoGroupCreate />
               </LazyPage>
@@ -1020,7 +1215,7 @@ function App() {
         <Route
           path="/admin/campaigns/create"
           element={
-            <PermissionRoute permission="campaigns:read">
+            <PermissionRoute permission="campaigns:create">
               <LazyPage>
                 <AdminCampaignCreate />
               </LazyPage>
@@ -1030,7 +1225,7 @@ function App() {
         <Route
           path="/admin/campaigns/:id/stats"
           element={
-            <PermissionRoute permission="campaigns:read">
+            <PermissionRoute permission="campaigns:stats">
               <LazyPage>
                 <AdminCampaignStats />
               </LazyPage>
@@ -1040,7 +1235,7 @@ function App() {
         <Route
           path="/admin/campaigns/:id/edit"
           element={
-            <PermissionRoute permission="campaigns:read">
+            <PermissionRoute permission="campaigns:edit">
               <LazyPage>
                 <AdminCampaignEdit />
               </LazyPage>
@@ -1060,7 +1255,7 @@ function App() {
         <Route
           path="/admin/partners/settings"
           element={
-            <PermissionRoute permission="partners:read">
+            <PermissionRoute permission="partners:settings">
               <LazyPage>
                 <AdminPartnerSettings />
               </LazyPage>
@@ -1083,7 +1278,7 @@ function App() {
         <Route
           path="/admin/partners/applications/:id/review"
           element={
-            <PermissionRoute permission="partners:read">
+            <PermissionRoute permission="partners:approve">
               <LazyPage>
                 <AdminApplicationReview />
               </LazyPage>
@@ -1093,7 +1288,7 @@ function App() {
         <Route
           path="/admin/partners/:userId/commission"
           element={
-            <PermissionRoute permission="partners:read">
+            <PermissionRoute permission="partners:edit">
               <LazyPage>
                 <AdminPartnerCommission />
               </LazyPage>
@@ -1103,7 +1298,7 @@ function App() {
         <Route
           path="/admin/partners/:userId/revoke"
           element={
-            <PermissionRoute permission="partners:read">
+            <PermissionRoute permission="partners:revoke">
               <LazyPage>
                 <AdminPartnerRevoke />
               </LazyPage>
@@ -1113,7 +1308,7 @@ function App() {
         <Route
           path="/admin/partners/:userId/campaigns/assign"
           element={
-            <PermissionRoute permission="partners:read">
+            <PermissionRoute permission="partners:edit">
               <LazyPage>
                 <AdminPartnerCampaignAssign />
               </LazyPage>
@@ -1145,7 +1340,7 @@ function App() {
         <Route
           path="/admin/withdrawals/:id/reject"
           element={
-            <PermissionRoute permission="withdrawals:read">
+            <PermissionRoute permission="withdrawals:reject">
               <LazyPage>
                 <AdminWithdrawalReject />
               </LazyPage>
@@ -1235,7 +1430,7 @@ function App() {
         <Route
           path="/admin/payment-methods/:methodId/edit"
           element={
-            <PermissionRoute permission="payment_methods:read">
+            <PermissionRoute permission="payment_methods:edit">
               <LazyPage>
                 <AdminPaymentMethodEdit />
               </LazyPage>
@@ -1255,7 +1450,7 @@ function App() {
         <Route
           path="/admin/promo-offers/templates/:id/edit"
           element={
-            <PermissionRoute permission="promo_offers:read">
+            <PermissionRoute permission="promo_offers:edit">
               <LazyPage>
                 <AdminPromoOfferTemplateEdit />
               </LazyPage>
@@ -1265,7 +1460,7 @@ function App() {
         <Route
           path="/admin/promo-offers/send"
           element={
-            <PermissionRoute permission="promo_offers:read">
+            <PermissionRoute permission="promo_offers:send">
               <LazyPage>
                 <AdminPromoOfferSend />
               </LazyPage>
@@ -1347,7 +1542,7 @@ function App() {
         <Route
           path="/admin/pinned-messages/create"
           element={
-            <PermissionRoute permission="pinned_messages:read">
+            <PermissionRoute permission="pinned_messages:create">
               <LazyPage>
                 <AdminPinnedMessageCreate />
               </LazyPage>
@@ -1357,7 +1552,7 @@ function App() {
         <Route
           path="/admin/pinned-messages/:id/edit"
           element={
-            <PermissionRoute permission="pinned_messages:read">
+            <PermissionRoute permission="pinned_messages:edit">
               <LazyPage>
                 <AdminPinnedMessageCreate />
               </LazyPage>
