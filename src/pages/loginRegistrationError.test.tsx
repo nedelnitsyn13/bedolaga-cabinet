@@ -340,6 +340,7 @@ it('opens an internal guest chat after registration fails and restores it withou
     expect(await screen.findByText('Provider-specific rejection')).toBeTruthy();
     fireEvent.click(await screen.findByRole('button', { name: 'support.contactUs' }));
     expect(screen.queryByRole('link', { name: 'support.contactUs' })).toBeNull();
+    expect(screen.getByRole('dialog', { name: 'support.title' })).toBeTruthy();
     const subject = screen.getByLabelText('support.subject');
     const form = subject.closest('form');
     const email = form?.querySelector('input[type=email]');
@@ -347,7 +348,14 @@ it('opens an internal guest chat after registration fails and restores it withou
     fireEvent.change(email, { target: { value: 'guest@example.org' } });
     fireEvent.change(subject, { target: { value: 'Help' } });
     fireEvent.change(screen.getByLabelText('support.message'), { target: { value: 'My problem' } });
-    fireEvent.submit(form);
+    fireEvent.click(screen.getByRole('button', { name: 'common.close' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByDisplayValue('mail@example.org')).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: 'support.contactUs' }));
+    expect(screen.getByDisplayValue('guest@example.org')).toBeTruthy();
+    expect(screen.getByDisplayValue('Help')).toBeTruthy();
+    expect(screen.getByDisplayValue('My problem')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'support.send' }));
     expect(await screen.findByText('Our answer')).toBeTruthy();
     expect(post).toHaveBeenCalledWith('/cabinet/guest-tickets', {
       email: 'guest@example.org',
