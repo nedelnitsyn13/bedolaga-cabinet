@@ -1525,6 +1525,15 @@
     "imageLoadFailed": "图片加载失败",
     "tooManyRequests": "请求过多。请等待 {{seconds}} 秒。",
     "contactSupport": "如需帮助，请联系{{username}}",
+    "guestAddress": "{{email}}（未验证）",
+    "guestHint": "回复将显示在这里。填写邮箱以接收通知。此浏览器可访问聊天 30 天。请勿发送密码或验证码。",
+    "guestTemporary": "无法保存访问权限。请保持页面打开。",
+    "guestExpired": "聊天不可用或访问已过期。",
+    "guestError": "无法联系支持，请检查网络并重试。",
+    "guestLimit": "请求过多，请稍后重试。",
+    "guestMedia": "访客聊天不支持附件，请要求文字回复。",
+    "guestForget": "在此设备上忘记聊天",
+    "guestConfirm": "将失去此聊天的访问权限。继续吗？",
     "contactUs": "联系支持",
     "openSupport": "打开支持",
     "ticketsDisabled": "工单已禁用",
@@ -4308,6 +4317,7 @@
       "csatPending": "等待回复",
       "csatAverage": "平均评分（{{count}}）",
       "source": {
+        "guest": "访客",
         "bot": "来自机器人",
         "cabinet": "来自个人中心"
       }

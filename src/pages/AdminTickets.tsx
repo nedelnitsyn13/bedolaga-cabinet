@@ -281,6 +281,11 @@ export default function AdminTickets() {
   };
 
   const formatUser = (ticket: AdminTicket | AdminTicketDetail) => {
+    if (ticket.source === 'guest') {
+      return 'guest_email' in ticket && ticket.guest_email
+        ? t('support.guestAddress', { email: ticket.guest_email })
+        : t('admin.tickets.source.guest');
+    }
     if (!ticket.user) return 'Unknown';
     const { first_name, last_name, username } = ticket.user;
     if (first_name || last_name) return `${first_name || ''} ${last_name || ''}`.trim();

@@ -49,12 +49,13 @@ export interface AdminTicket {
   messages_count: number;
   user: AdminTicketUser | null;
   last_message: AdminTicketMessage | null;
-  source?: 'bot' | 'cabinet' | null;
+  source?: 'bot' | 'cabinet' | 'guest' | null;
   csat_rating?: number | null;
   csat_requested?: boolean;
 }
 
 export interface AdminTicketDetail {
+  guest_email?: string | null;
   id: number;
   title: string;
   status: string;
@@ -65,7 +66,7 @@ export interface AdminTicketDetail {
   is_reply_blocked: boolean;
   user: AdminTicketUser | null;
   messages: AdminTicketMessage[];
-  source?: 'bot' | 'cabinet' | null;
+  source?: 'bot' | 'cabinet' | 'guest' | null;
   csat_rating?: number | null;
   csat_requested?: boolean;
   csat_rated_at?: string | null;

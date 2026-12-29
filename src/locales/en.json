@@ -1578,6 +1578,15 @@
     "useExternalLink": "Please use the external link to get support",
     "openSupport": "Open Support",
     "contactSupport": "Please contact {{username}} for support",
+    "guestAddress": "{{email}} (unverified)",
+    "guestHint": "Replies appear here. Enter your email for alerts. This browser can access the chat for 30 days. Never send passwords or codes.",
+    "guestTemporary": "Access cannot be saved. Keep this page open.",
+    "guestExpired": "Chat unavailable or access expired.",
+    "guestError": "Could not reach support. Check your connection and try again.",
+    "guestLimit": "Too many requests. Try later.",
+    "guestMedia": "Attachments are unavailable here. Ask for a text reply.",
+    "guestForget": "Forget chat on this device",
+    "guestConfirm": "You will lose access to this chat. Continue?",
     "contactUs": "Contact Support",
     "create_ticket": "Create ticket",
     "writeButton": "Message",
@@ -5265,6 +5274,7 @@
       "csatPending": "awaiting reply",
       "csatAverage": "Average rating ({{count}})",
       "source": {
+        "guest": "Guest",
         "bot": "From bot",
         "cabinet": "From cabinet"
       }

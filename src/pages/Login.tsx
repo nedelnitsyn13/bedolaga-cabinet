@@ -26,6 +26,7 @@ import OAuthProviderIcon from '../components/OAuthProviderIcon';
 import { saveOAuthState } from '../utils/oauth';
 import { getPendingReferralCode } from '../utils/referral';
 import { ChatIcon, UsersIcon, EmailIcon, RefreshIcon, ChevronDownIcon } from '@/components/icons';
+import { GuestSupport } from '@/components/auth/GuestSupport';
 import { CheckEmailCard } from '@/components/auth/CheckEmailCard';
 import LegalFooter from '../components/LegalFooter';
 import LegalConsent from '../components/LegalConsent';
@@ -145,12 +146,12 @@ export default function Login() {
   });
 
   const { platform, openTelegramLink, openLink } = usePlatform();
-  const { data: support } = useQuery({
+  const { data: supportConfig } = useQuery({
     queryKey: ['support-config'],
     queryFn: infoApi.getSupportConfig,
     staleTime: 60000,
-    select: resolveSupportContact,
   });
+  const support = supportConfig ? resolveSupportContact(supportConfig) : null;
 
   // Fetch enabled OAuth providers
   const { data: oauthData } = useQuery({
@@ -844,26 +845,29 @@ export default function Login() {
             )}
           </div>
         )}
-        {/* Guests cannot create tickets. Never send them to the default @support placeholder. */}
-        {support && !/^https?:\/\/t\.me\/support\/?$/i.test(support.url) && (
-          <div className="text-center">
-            <a
-              href={support.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(event) => {
-                if (platform !== 'telegram') return;
-                event.preventDefault();
-                if (support.kind === 'telegram') openTelegramLink(support.url);
-                else openLink(support.url);
-              }}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-medium text-accent-400 transition-colors hover:bg-accent-500/10 hover:text-accent-300"
-            >
-              <ChatIcon className="h-5 w-5" />
-              {t('support.contactUs')}
-            </a>
-          </div>
-        )}
+        {supportConfig?.tickets_enabled && <GuestSupport />}
+        {/* For contact-only and mixed support modes, keep the configured contact. */}
+        {supportConfig?.support_type !== 'tickets' &&
+          support &&
+          !/^https?:\/\/t\.me\/support\/?$/i.test(support.url) && (
+            <div className="text-center">
+              <a
+                href={support.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(event) => {
+                  if (platform !== 'telegram') return;
+                  event.preventDefault();
+                  if (support.kind === 'telegram') openTelegramLink(support.url);
+                  else openLink(support.url);
+                }}
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-medium text-accent-400 transition-colors hover:bg-accent-500/10 hover:text-accent-300"
+              >
+                <ChatIcon className="h-5 w-5" />
+                {t('support.contactUs')}
+              </a>
+            </div>
+          )}
         {footerEnabled && <LegalFooter className="pt-1" />}
       </div>
     </div>

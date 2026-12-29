@@ -71,7 +71,7 @@ vi.mock('../api/info', () => ({
 let client: QueryClient;
 beforeEach(() => {
   vi.clearAllMocks();
-  contact.fetch.mockResolvedValue({ support_type: 'tickets', support_username: '@example_help' });
+  contact.fetch.mockResolvedValue({ support_type: 'contact', support_username: '@example_help' });
   auth.emailEnabled = true;
   telegram.active = false;
   telegram.initData = '';
@@ -291,4 +291,85 @@ it('opens Telegram support inside the Mini App without logging in', async () => 
   fireEvent.click(await screen.findByRole('link', { name: 'support.contactUs' }));
   expect(contact.open).toHaveBeenCalledWith('https://t.me/example_help');
   expect(auth.loginWithTelegram).not.toHaveBeenCalled();
+});
+
+vi.mock('@/platform/hooks/useNativeDialog', () => ({
+  useNativeDialog: () => ({ confirm: async () => true }),
+}));
+
+it('opens an internal guest chat after registration fails and restores it without an account', async () => {
+  const { default: api } = await import('../api/client');
+  const post = vi.spyOn(api, 'post');
+  const chat = { id: 42, title: 'Help', messages: [{ id: 1, text: 'My problem', admin: false }] };
+  const answer = {
+    ...chat,
+    messages: [...chat.messages, { id: 2, text: 'Our answer', admin: true }],
+  };
+  post
+    .mockResolvedValueOnce({ data: { ...chat, token: 'guest-key' } })
+    .mockResolvedValue({ data: answer });
+  contact.fetch.mockResolvedValue({
+    support_type: 'tickets',
+    tickets_enabled: true,
+    support_username: '@example_help',
+  });
+  const renderPage = () =>
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <Login />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+  try {
+    const page = renderPage();
+    fireEvent.click(screen.getByRole('button', { name: 'auth.register' }));
+    auth.registerWithEmail.mockRejectedValue(error(400, 'Provider-specific rejection'));
+    fireEvent.change(screen.getByLabelText('auth.email'), {
+      target: { value: 'mail@example.org' },
+    });
+    fireEvent.change(screen.getByLabelText('auth.password'), {
+      target: { value: 'test-password' },
+    });
+    fireEvent.change(screen.getByLabelText('auth.confirmPassword'), {
+      target: { value: 'test-password' },
+    });
+    const registration = screen.getByLabelText('auth.email').closest('form');
+    if (!registration) throw new Error('Missing registration form');
+    fireEvent.submit(registration);
+    expect(await screen.findByText('Provider-specific rejection')).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: 'support.contactUs' }));
+    expect(screen.queryByRole('link', { name: 'support.contactUs' })).toBeNull();
+    const subject = screen.getByLabelText('support.subject');
+    const form = subject.closest('form');
+    const email = form?.querySelector('input[type=email]');
+    if (!form || !email) throw new Error('Missing guest form');
+    fireEvent.change(email, { target: { value: 'guest@example.org' } });
+    fireEvent.change(subject, { target: { value: 'Help' } });
+    fireEvent.change(screen.getByLabelText('support.message'), { target: { value: 'My problem' } });
+    fireEvent.submit(form);
+    expect(await screen.findByText('Our answer')).toBeTruthy();
+    expect(post).toHaveBeenCalledWith('/cabinet/guest-tickets', {
+      email: 'guest@example.org',
+      title: 'Help',
+      message: 'My problem',
+    });
+    page.unmount();
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'support.contactUs' }));
+    expect(await screen.findByText('Our answer')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('support.message'), { target: { value: 'Thanks' } });
+    fireEvent.click(screen.getByRole('button', { name: 'support.send' }));
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith('/cabinet/guest-tickets/reply', {
+        token: 'guest-key',
+        message: 'Thanks',
+      }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'support.guestForget' }));
+    await waitFor(() => expect(screen.queryByText('Our answer')).toBeNull());
+  } finally {
+    post.mockRestore();
+    localStorage.removeItem('guest-ticket-access');
+  }
 });

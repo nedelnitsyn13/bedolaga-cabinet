@@ -2,6 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { isAuthEndpoint, isOptionalAuthEndpoint } from './client';
 
 describe('session header routing', () => {
+  it('does not send session tokens to guest chat endpoints', () => {
+    for (const suffix of ['', '/read', '/reply']) {
+      expect(isAuthEndpoint('/cabinet/guest-tickets' + suffix)).toBe(true);
+    }
+    expect(isAuthEndpoint('/cabinet/tickets')).toBe(false);
+  });
+
   it('fetches the login support contact without a session', () => {
     expect(isAuthEndpoint('/cabinet/info/support-config')).toBe(true);
     expect(isAuthEndpoint('/cabinet/info/support-config/private')).toBe(false);
