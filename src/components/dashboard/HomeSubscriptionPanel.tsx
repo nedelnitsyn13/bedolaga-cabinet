@@ -185,6 +185,7 @@ export default function HomeSubscriptionPanel({
     <div className="space-y-3">
       {/* Срок и лимитный сервер */}
       <section
+        data-snow-surface=""
         className="rounded-3xl p-5"
         style={{
           background:
@@ -490,6 +491,7 @@ export default function HomeSubscriptionPanel({
 
       {subscription.is_daily && !subscription.is_trial && (
         <section
+          data-snow-surface=""
           className="rounded-3xl p-5"
           style={{ background: g.cardBg, border: `1px solid ${g.cardBorder}` }}
         >
@@ -500,6 +502,7 @@ export default function HomeSubscriptionPanel({
       <RecurringPanels subscription={subscription} subscriptionId={subscriptionId} />
 
       <section
+        data-snow-surface=""
         className="rounded-3xl p-5"
         style={{ background: g.cardBg, border: `1px solid ${g.cardBorder}` }}
       >
