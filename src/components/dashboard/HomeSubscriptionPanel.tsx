@@ -239,18 +239,24 @@ export default function HomeSubscriptionPanel({
                 {t('subscription.limitedServerTraffic')}
               </span>
               <span className="font-mono text-[13px] text-dark-50">
-                {`${formatTraffic(limitedTraffic.used_gb)} / ${formatTraffic(limitedTraffic.total_limit_gb)}`}
+                {limitedTraffic.total_limit_gb > 0
+                  ? t('subscription.limitedRemaining', {
+                      amount: formatTraffic(
+                        Math.max(0, limitedTraffic.total_limit_gb - limitedTraffic.used_gb),
+                      ),
+                    })
+                  : t('subscription.unlimited')}
               </span>
             </div>
             <TrafficProgressBar
               usedGb={limitedTraffic.used_gb}
               limitGb={limitedTraffic.total_limit_gb}
               percent={limitedTraffic.used_percent}
-              isUnlimited={false}
+              isUnlimited={limitedTraffic.total_limit_gb === 0}
               compact
             />
             <div className="mt-2 text-[11px] text-dark-400">
-              {t('subscription.limitedResetMonthly')}
+              {limitedTraffic.total_limit_gb > 0 && t('subscription.limitedResetMonthly')}
             </div>
           </div>
         ) : !isUnlimited ? (

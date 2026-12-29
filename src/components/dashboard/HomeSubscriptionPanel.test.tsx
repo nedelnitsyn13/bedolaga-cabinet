@@ -146,7 +146,7 @@ describe('срок и трафик', () => {
     open(subscription());
 
     expect(await screen.findByText('Лимитный сервер')).toBeTruthy();
-    expect(screen.getByText((text) => text.includes('/') && text.includes('50'))).toBeTruthy();
+    expect(screen.getByText(/Осталось 47[.,]4/)).toBeTruthy();
   });
 
   it('тариф с лимитом трафика показывает полосу основного трафика', () => {

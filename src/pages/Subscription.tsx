@@ -780,7 +780,13 @@ export default function Subscription() {
                     </span>
                     <div className="flex items-center gap-2">
                       <span className="font-mono text-[11px] text-dark-400">
-                        {`${formatTraffic(limitedTraffic.used_gb)} / ${formatTraffic(limitedTraffic.total_limit_gb)}`}
+                        {limitedTraffic.total_limit_gb > 0
+                          ? t('subscription.limitedRemaining', {
+                              amount: formatTraffic(
+                                Math.max(0, limitedTraffic.total_limit_gb - limitedTraffic.used_gb),
+                              ),
+                            })
+                          : t('subscription.unlimited')}
                       </span>
                       <button
                         onClick={() => refreshLimitedTrafficMutation.mutate()}
@@ -801,13 +807,13 @@ export default function Subscription() {
                     </div>
                   </div>
                   <div className="mb-2 text-[10px] text-dark-400">
-                    {t('subscription.limitedResetMonthly')}
+                    {limitedTraffic.total_limit_gb > 0 && t('subscription.limitedResetMonthly')}
                   </div>
                   <TrafficProgressBar
                     usedGb={limitedTraffic.used_gb}
                     limitGb={limitedTraffic.total_limit_gb}
                     percent={limitedTraffic.used_percent}
-                    isUnlimited={false}
+                    isUnlimited={limitedTraffic.total_limit_gb === 0}
                     compact
                   />
                 </div>

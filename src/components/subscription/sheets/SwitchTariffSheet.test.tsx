@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, expect, it, vi } from 'vitest';
 import { SwitchTariffSheet } from './SwitchTariffSheet';
 
-let limits: Record<string, number> = {};
+let limits: Record<string, number | boolean> = {};
 const switchTariff = vi.hoisted(() => vi.fn());
 
 vi.mock('react-i18next', () => ({
@@ -143,4 +143,15 @@ it('confirms the terms on screen and shows new ones when they have changed', asy
   expect(switchTariff).toHaveBeenCalledTimes(1);
   expect(switchTariff).toHaveBeenCalledWith(9, 5, { upgradeCostKopeks: 30000, deviceLimit: 4 });
   expect(screen.getByRole('alert')).toBeTruthy();
+});
+
+it('shows remaining limited traffic separately from unlimited main traffic', async () => {
+  limits = { new_traffic_limit_gb: 0, limited_available: true, limited_remaining_gb: 23 };
+  renderSheet();
+  expect(await screen.findByText(/subscription.limitedSwitchRemaining.*23/)).toBeTruthy();
+});
+it('warns when switching away from limited servers', async () => {
+  limits = { limited_available: false };
+  renderSheet();
+  expect(await screen.findByText('subscription.limitedSwitchOff')).toBeTruthy();
 });

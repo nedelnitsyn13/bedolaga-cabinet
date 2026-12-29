@@ -996,6 +996,9 @@ export const subscriptionApi = {
     /** Лимиты после смены с перенесёнными докупками; старый бэкенд их не присылает. */
     new_traffic_limit_gb?: number;
     kept_traffic_gb?: number;
+    limited_available?: boolean;
+    limited_unlimited?: boolean;
+    limited_remaining_gb?: number;
     current_device_limit?: number;
     new_device_limit?: number;
     extra_devices?: number;

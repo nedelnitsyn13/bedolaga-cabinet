@@ -259,14 +259,20 @@ export default function SubscriptionCardActive({
               {t('subscription.limitedServerTraffic')}
             </span>
             <span className="font-mono text-[11px] text-dark-400">
-              {`${formatTraffic(limitedTraffic.used_gb)} / ${formatTraffic(limitedTraffic.total_limit_gb)}`}
+              {limitedTraffic.total_limit_gb > 0
+                ? t('subscription.limitedRemaining', {
+                    amount: formatTraffic(
+                      Math.max(0, limitedTraffic.total_limit_gb - limitedTraffic.used_gb),
+                    ),
+                  })
+                : t('subscription.unlimited')}
             </span>
           </div>
           <TrafficProgressBar
             usedGb={limitedTraffic.used_gb}
             limitGb={limitedTraffic.total_limit_gb}
             percent={limitedTraffic.used_percent}
-            isUnlimited={false}
+            isUnlimited={limitedTraffic.total_limit_gb === 0}
             compact
           />
         </div>

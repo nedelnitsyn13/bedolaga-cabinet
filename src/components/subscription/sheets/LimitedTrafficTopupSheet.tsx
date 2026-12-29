@@ -7,13 +7,7 @@ import InsufficientBalancePrompt from '../../InsufficientBalancePrompt';
 import { ChevronRightIcon, RefreshIcon } from '../../icons';
 import type { LimitedCompanionTraffic, PurchaseOptions } from '../../../types';
 
-// ──────────────────────────────────────────────────────────────────
-// Buy-traffic sheet for the limited-companion server's own traffic pool.
-// Mirrors TrafficTopupSheet's structure/styling, adapted for the
-// companion account: no warning note (top-up isn't time-limited the
-// same way), flat monthly pricing, and the current limit comes from the
-// parent's limited-traffic query rather than the main Subscription object.
-// ──────────────────────────────────────────────────────────────────
+import { formatTraffic } from '@/utils/formatTraffic';
 
 export interface LimitedTrafficTopupSheetProps {
   open: boolean;
@@ -72,13 +66,14 @@ export function LimitedTrafficTopupSheet({
       queryClient.invalidateQueries({ queryKey: ['subscription', subscriptionId] });
       queryClient.invalidateQueries({ queryKey: ['subscriptions-list'] });
       queryClient.invalidateQueries({ queryKey: ['balance'] });
+      queryClient.invalidateQueries({ queryKey: ['purchase-options'] });
       queryClient.invalidateQueries({ queryKey: ['limited-traffic-packages', subscriptionId] });
       onClose();
       onSelectedTrafficPackageChange(null);
     },
   });
 
-  if (!limitedTraffic?.available) {
+  if (!limitedTraffic?.available || !limitedTraffic.total_limit_gb) {
     return null;
   }
 
@@ -94,8 +89,10 @@ export function LimitedTrafficTopupSheet({
               {t('subscription.additionalOptions.buyTrafficLimited')}
             </div>
             <div className="mt-1 text-sm text-dark-400">
-              {t('subscription.additionalOptions.currentTrafficLimitedLimit', {
-                limit: limitedTraffic.total_limit_gb,
+              {t('subscription.limitedRemaining', {
+                amount: formatTraffic(
+                  Math.max(0, limitedTraffic.total_limit_gb - limitedTraffic.used_gb),
+                ),
               })}
             </div>
           </div>
@@ -175,7 +172,7 @@ export function LimitedTrafficTopupSheet({
                       onClick={() =>
                         confirmReset ? resetMutation.mutate() : setConfirmReset(true)
                       }
-                      disabled={resetMutation.isPending}
+                      disabled={resetMutation.isPending || purchaseMutation.isPending}
                       className="btn-primary flex-1 py-3"
                     >
                       {resetMutation.isPending ? (
@@ -217,6 +214,9 @@ export function LimitedTrafficTopupSheet({
           );
         })()}
 
+      {limitedTraffic.next_reset_at && !!trafficPackages?.length && (
+        <p className="mb-3 text-sm text-dark-400">{t('subscription.limitedPackageHint')}</p>
+      )}
       {!trafficPackages || trafficPackages.length === 0 ? (
         <div className="py-4 text-center text-sm text-dark-400">
           {t('subscription.additionalOptions.trafficLimitedUnavailable')}
@@ -291,7 +291,9 @@ export function LimitedTrafficTopupSheet({
                   )}
                   <button
                     onClick={() => purchaseMutation.mutate(selectedTrafficPackage)}
-                    disabled={purchaseMutation.isPending || !hasEnoughBalance}
+                    disabled={
+                      resetMutation.isPending || purchaseMutation.isPending || !hasEnoughBalance
+                    }
                     className="btn-primary w-full py-3"
                   >
                     {purchaseMutation.isPending ? (

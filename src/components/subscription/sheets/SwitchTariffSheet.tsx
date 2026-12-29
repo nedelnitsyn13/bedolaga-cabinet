@@ -13,6 +13,7 @@ import { buttonVariants } from '@/components/primitives/Button/Button.variants';
 import { cn } from '@/lib/utils';
 import { Spinner } from '@/components/ui/Spinner';
 import { formatLiteDate } from '@/utils/liteDate';
+import { formatTraffic } from '@/utils/formatTraffic';
 import { tariffTrafficLabel } from '@/utils/tariffTrafficLabel';
 import InsufficientBalancePrompt from '../../InsufficientBalancePrompt';
 import type { Subscription, Tariff } from '../../../types';
@@ -116,6 +117,8 @@ export function SwitchTariffSheet({
       queryClient.invalidateQueries({ queryKey: ['subscription', subscriptionId] });
       queryClient.invalidateQueries({ queryKey: ['purchase-options', subscriptionId] });
       queryClient.invalidateQueries({ queryKey: ['subscriptions-list'] });
+      queryClient.invalidateQueries({ queryKey: ['limited-traffic'] });
+      queryClient.invalidateQueries({ queryKey: ['limited-traffic-packages'] });
       queryClient.invalidateQueries({ queryKey: ['balance'] });
       onClose();
       navigate('/subscriptions', { replace: true });
@@ -217,6 +220,17 @@ export function SwitchTariffSheet({
                 {switchPreview.new_tariff_name}
               </dd>
             </div>
+            {switchPreview.limited_available !== undefined && (
+              <div className="rounded-xl bg-dark-800/60 p-3 text-sm text-dark-200">
+                {!switchPreview.limited_available
+                  ? t('subscription.limitedSwitchOff')
+                  : switchPreview.limited_unlimited
+                    ? t('subscription.limitedSwitchUnlimited')
+                    : t('subscription.limitedSwitchRemaining', {
+                        amount: formatTraffic(switchPreview.limited_remaining_gb ?? 0),
+                      })}
+              </div>
+            )}
             {trafficAfter !== undefined && devicesAfter !== undefined && (
               <div className="flex justify-between gap-3">
                 <dt className="text-sm text-dark-400">
