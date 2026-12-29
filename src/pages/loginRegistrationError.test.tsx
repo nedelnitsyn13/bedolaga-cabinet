@@ -54,13 +54,24 @@ vi.mock('../api/branding', () => ({
   },
 }));
 vi.mock('../api/auth', () => ({ authApi: { getOAuthProviders: async () => ({ providers: [] }) } }));
+const contact = vi.hoisted(() => ({ fetch: vi.fn(), open: vi.fn() }));
+vi.mock('@/platform', () => ({
+  usePlatform: () => ({
+    platform: telegram.active ? 'telegram' : 'web',
+    openTelegramLink: contact.open,
+  }),
+}));
 vi.mock('../api/info', () => ({
-  infoApi: { getLegalConsentConfig: async () => ({ documents: [] }) },
+  infoApi: {
+    getSupportConfig: contact.fetch,
+    getLegalConsentConfig: async () => ({ documents: [] }),
+  },
 }));
 
 let client: QueryClient;
 beforeEach(() => {
   vi.clearAllMocks();
+  contact.fetch.mockResolvedValue({ support_type: 'tickets', support_username: '@example_help' });
   auth.emailEnabled = true;
   telegram.active = false;
   telegram.initData = '';
@@ -200,6 +211,9 @@ it.each([
   if (!form) throw new Error('Email form not rendered');
   fireEvent.submit(form);
   expect(await screen.findByText(expected)).toBeTruthy();
+  const help = await screen.findByRole('link', { name: 'support.contactUs' });
+  expect(help.getAttribute('href')).toBe('https://t.me/example_help');
+  expect(help.closest('form')).toBeNull();
   if (expected !== 'auth.invalidCredentials')
     expect(screen.queryByText('auth.invalidCredentials')).toBeNull();
   expect(mode === 'register' ? auth.registerWithEmail : auth.loginWithEmail).toHaveBeenCalledOnce();
@@ -243,4 +257,38 @@ it('reads refreshed Telegram credentials after a rejected first attempt', async 
     'auth_date=1&hash=stale',
     'auth_date=2&hash=fresh',
   ]);
+});
+
+it.each([
+  ['https://help.example.org', 'https://help.example.org'],
+  ['https://t.me/support', null],
+  ['javascript:alert(1)', null],
+  ['', null],
+])('handles guest support contact %s before login', async (url, expected) => {
+  contact.fetch.mockResolvedValue({ support_url: url, contact_is_telegram: false });
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter>
+        <Login />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  await waitFor(() => expect(client.getQueryState(['support-config'])?.status).toBe('success'));
+  const link = screen.queryByRole('link', { name: 'support.contactUs' });
+  if (expected) expect(link?.getAttribute('href')).toBe(expected);
+  else expect(link).toBeNull();
+});
+
+it('opens Telegram support inside the Mini App without logging in', async () => {
+  telegram.active = true;
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter>
+        <Login />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  fireEvent.click(await screen.findByRole('link', { name: 'support.contactUs' }));
+  expect(contact.open).toHaveBeenCalledWith('https://t.me/example_help');
+  expect(auth.loginWithTelegram).not.toHaveBeenCalled();
 });

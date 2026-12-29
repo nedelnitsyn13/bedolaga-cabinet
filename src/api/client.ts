@@ -90,6 +90,7 @@ const OPTIONAL_AUTH_ENDPOINTS = ['/cabinet/auth/email/verify'];
 export function isAuthEndpoint(url: string | undefined): boolean {
   if (!url) return false;
   const path = url.split('?')[0];
+  if (path === '/cabinet/info/support-config') return true;
   if (OWNER_LANDING_ENDPOINTS.some((pattern) => pattern.test(path))) return false;
   return AUTH_ENDPOINTS.some((endpoint) => url.startsWith(endpoint));
 }

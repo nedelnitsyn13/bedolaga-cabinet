@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { isAuthEndpoint, isOptionalAuthEndpoint } from './client';
 
 describe('session header routing', () => {
+  it('fetches the login support contact without a session', () => {
+    expect(isAuthEndpoint('/cabinet/info/support-config')).toBe(true);
+    expect(isAuthEndpoint('/cabinet/info/support-config/private')).toBe(false);
+  });
+
   it('sends the session to the owner landing routes under the public prefix', () => {
     expect(isAuthEndpoint('/cabinet/landing/purchases/pending')).toBe(false);
     expect(isAuthEndpoint('/cabinet/landing/purchase/abc/activate')).toBe(false);

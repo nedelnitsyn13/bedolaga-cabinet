@@ -25,12 +25,14 @@ import TelegramLoginButton from '../components/TelegramLoginButton';
 import OAuthProviderIcon from '../components/OAuthProviderIcon';
 import { saveOAuthState } from '../utils/oauth';
 import { getPendingReferralCode } from '../utils/referral';
-import { UsersIcon, EmailIcon, RefreshIcon, ChevronDownIcon } from '@/components/icons';
+import { ChatIcon, UsersIcon, EmailIcon, RefreshIcon, ChevronDownIcon } from '@/components/icons';
 import { CheckEmailCard } from '@/components/auth/CheckEmailCard';
 import LegalFooter from '../components/LegalFooter';
 import LegalConsent from '../components/LegalConsent';
 import LegalConsentGate from '../components/LegalConsentGate';
 import { useLegalConsentGate } from '../hooks/useLegalConsentGate';
+import { usePlatform } from '@/platform';
+import { resolveSupportContact } from '../utils/supportContact';
 import { infoApi } from '../api/info';
 import type { LegalConsentConfig } from '../types';
 import { safeLocal, safeSession } from '../utils/safeStorage';
@@ -140,6 +142,14 @@ export default function Login() {
     queryKey: ['footer-enabled'],
     queryFn: brandingApi.getFooterEnabled,
     staleTime: 60000,
+  });
+
+  const { platform, openTelegramLink, openLink } = usePlatform();
+  const { data: support } = useQuery({
+    queryKey: ['support-config'],
+    queryFn: infoApi.getSupportConfig,
+    staleTime: 60000,
+    select: resolveSupportContact,
   });
 
   // Fetch enabled OAuth providers
@@ -832,6 +842,26 @@ export default function Login() {
                 </div>
               </>
             )}
+          </div>
+        )}
+        {/* Guests cannot create tickets. Never send them to the default @support placeholder. */}
+        {support && !/^https?:\/\/t\.me\/support\/?$/i.test(support.url) && (
+          <div className="text-center">
+            <a
+              href={support.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(event) => {
+                if (platform !== 'telegram') return;
+                event.preventDefault();
+                if (support.kind === 'telegram') openTelegramLink(support.url);
+                else openLink(support.url);
+              }}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-medium text-accent-400 transition-colors hover:bg-accent-500/10 hover:text-accent-300"
+            >
+              <ChatIcon className="h-5 w-5" />
+              {t('support.contactUs')}
+            </a>
           </div>
         )}
         {footerEnabled && <LegalFooter className="pt-1" />}
